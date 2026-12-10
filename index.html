@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Nova Aba · Página inicial</title>
+<style>
+:root{
+  --bg:#f5f6f2; --surface:#ffffff; --surface-2:#eef0eb; --text:#292e2a;
+  --muted:#777f78; --line:#e4e8e1; --accent:#718b78; --shadow:0 12px 40px rgba(35,48,38,.07);
+  --radius:24px;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .2s,color .2s}
+body.dark{--bg:#1d211f;--surface:#282e2a;--surface-2:#333a35;--text:#edf1ec;--muted:#a4aea6;--line:#3b443e;--accent:#a2bba7;--shadow:0 12px 40px rgba(0,0,0,.18)}
+main{width:min(900px,calc(100% - 40px));margin:0 auto;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:54px 0 28px}
+.top{width:100%;display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.icon-btn{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:18px;transition:.18s}
+.icon-btn:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.hero{width:100%;display:flex;flex-direction:column;align-items:center;margin:auto 0; padding:60px 0 75px}
+.clock{font-size:clamp(48px,9vw,76px);font-weight:550;letter-spacing:-4px;line-height:1;font-variant-numeric:tabular-nums}
+.date{color:var(--muted);font-size:15px;margin-top:13px;text-transform:capitalize}
+.search{width:min(660px,100%);height:62px;margin-top:48px;padding:7px 9px 7px 20px;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
+.search svg{flex:none;color:var(--muted)}
+.search select{max-width:125px;border:0;outline:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.search input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:15px}
+.search input::placeholder{color:var(--muted)}
+.search button{width:46px;height:46px;border:0;border-radius:50%;background:var(--accent);color:white;display:grid;place-items:center;cursor:pointer;transition:.18s}
+.search button:hover{filter:brightness(1.08);transform:scale(1.04)}
+.section{width:min(660px,100%);margin-top:45px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 4px 19px}
+.section-head h2{margin:0;font-size:13px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.shortcut-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.shortcut{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:var(--text);padding:12px 6px;border-radius:20px;transition:.18s}
+.shortcut:hover{background:var(--surface-2);transform:translateY(-3px)}
+.bubble{width:62px;height:62px;border-radius:21px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.035)}
+.bubble img{width:30px;height:30px;object-fit:contain}
+.shortcut span{font-size:13px;font-weight:550;text-align:center}
+.footer{color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-align:center}
+.panel{position:fixed;right:22px;top:76px;width:min(290px,calc(100vw - 36px));padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);z-index:5;display:none}
+.panel.open{display:block}
+.panel h3{margin:0 0 17px;font-size:15px}
+.panel label{display:block;color:var(--muted);font-size:12px;margin:13px 0 7px}
+.panel select,.panel input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--text);padding:6px 10px;font:inherit}
+.panel input[type=color]{padding:4px;cursor:pointer}
+.panel .row{display:flex;gap:8px}
+.panel .row button{flex:1;border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:12px;padding:10px;cursor:pointer}
+@media(max-width:560px){main{padding-top:22px}.hero{padding:65px 0}.search{margin-top:36px;height:58px;padding-left:15px;gap:8px}.search select{max-width:94px;font-size:12px}.shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bubble{width:58px;height:58px}.section{margin-top:30px}.footer{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <button class="icon-btn" id="appearanceBtn" aria-label="Personalizar aparência" title="Personalizar aparência">⚙</button>
+  </div>
+  <section class="hero">
+    <div class="clock" id="clock">00:00</div>
+    <div class="date" id="date"></div>
+    <form class="search" id="searchForm" role="search">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      <select id="engine" aria-label="Mecanismo de pesquisa">
+        <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
+        <option value="https://www.google.com/search?q=">Google</option>
+        <option value="https://search.brave.com/search?q=">Brave</option>
+        <option value="https://www.bing.com/search?q=">Bing</option>
+      </select>
+      <input id="query" type="search" placeholder="O que você está procurando?" autocomplete="off" aria-label="Pesquisar na web">
+      <button type="submit" aria-label="Pesquisar" title="Pesquisar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+      </button>
+    </form>
+    <section class="section">
+      <div class="section-head"><h2>Acesso rápido</h2></div>
+      <div class="shortcut-grid">
+        <a class="shortcut" href="https://drive.google.com/" title="Google Drive">
+          <div class="bubble" style="background:#e5f3e9"><img src="https://www.google.com/s2/favicons?domain=drive.google.com&sz=64" alt=""></div><span>Google Drive</span>
+        </a>
+        <a class="shortcut" href="https://www.ilovepdf.com/pt" title="iLovePDF">
+          <div class="bubble" style="background:#fbe8e8"><img src="https://www.google.com/s2/favicons?domain=ilovepdf.com&sz=64" alt=""></div><span>iLovePDF</span>
+        </a>
+        <a class="shortcut" href="https://wol.jw.org/pt/wol/h/r5/lp-t" title="Biblioteca Online">
+          <div class="bubble" style="background:#e8eef8"><img src="https://www.google.com/s2/favicons?domain=wol.jw.org&sz=64" alt=""></div><span>Biblioteca Online</span>
+        </a>
+        <a class="shortcut" href="https://salic.cultura.gov.br/autenticacao/index/index" title="Salic">
+          <div class="bubble" style="background:#f5eee0"><img src="https://www.google.com/s2/favicons?domain=salic.cultura.gov.br&sz=64" alt=""></div><span>Salic</span>
+        </a>
+      </div>
+    </section>
+  </section>
+  <div class="footer">uma nova aba, um começo mais simples</div>
+</main>
+<aside class="panel" id="panel" aria-label="Personalizar aparência">
+  <h3>Aparência</h3>
+  <label for="theme">Tema</label>
+  <select id="theme"><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Automático (sistema)</option></select>
+  <label for="bgColor">Cor de fundo personalizada</label>
+  <input type="color" id="bgColor" value="#f5f6f2">
+  <div class="row" style="margin-top:15px"><button id="resetColor" type="button">Cor padrão</button><button id="closePanel" type="button">Fechar</button></div>
+</aside>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const clock = $('clock'), date = $('date');
+  function tick(){
+    const now = new Date();
+    clock.textContent = now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hour12:false});
+    date.textContent = now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  }
+  tick(); setInterval(tick,1000);
+  $('searchForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const q = $('query').value.trim();
+    if(q) location.href = $('engine').value + encodeURIComponent(q);
+  });
+  const panel=$('panel'), theme=$('theme'), bg=$('bgColor');
+  const media=window.matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme(){
+    const choice=theme.value;
+    document.body.classList.toggle('dark',choice==='dark'||(choice==='system'&&media.matches));
+    const custom=localStorage.getItem('nova-aba-bg');
+    if(custom) document.documentElement.style.setProperty('--bg',custom);
+    else document.documentElement.style.removeProperty('--bg');
+  }
+  try {
+    theme.value=localStorage.getItem('nova-aba-theme')||'light';
+    const saved=localStorage.getItem('nova-aba-bg');
+    if(saved) bg.value=saved;
+  } catch(e) {}
+  applyTheme();
+  theme.addEventListener('change',()=>{try{localStorage.setItem('nova-aba-theme',theme.value)}catch(e){} applyTheme()});
+  bg.addEventListener('input',()=>{document.documentElement.style.setProperty('--bg',bg.value);try{localStorage.setItem('nova-aba-bg',bg.value)}catch(e){}});
+  $('appearanceBtn').addEventListener('click',()=>panel.classList.toggle('open'));
+  $('closePanel').addEventListener('click',()=>panel.classList.remove('open'));
+  $('resetColor').addEventListener('click',()=>{bg.value='#f5f6f2';document.documentElement.style.removeProperty('--bg');try{localStorage.removeItem('nova-aba-bg')}catch(e){}});
+  media.addEventListener?.('change',()=>{if(theme.value==='system')applyTheme()});
+})();
+</script>
+</body>
+</html>
