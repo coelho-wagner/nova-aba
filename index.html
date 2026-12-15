@@ -68,6 +68,16 @@ main{width:min(920px,calc(100% - 36px));margin:0 auto;min-height:100vh;display:f
 @media(max-width:560px){
  main{padding-top:18px}.hero{padding:55px 0 35px}.search{margin-top:32px;min-height:58px;padding-left:14px;gap:7px}.search select{max-width:91px;font-size:11px}.search input{font-size:13px}.search button{width:42px;height:42px}.section{margin-top:25px}.shortcut-grid{grid-template-columns:1fr;gap:8px}.shortcut{padding:10px 12px}.bubble{width:40px;height:40px}.shortcut-edit{opacity:1}.footer{font-size:9px}
 }
+#timePrefs{border-block:1px solid var(--line);margin:16px 0;padding:13px 0;accent-color:var(--accent)}
+#timePrefs summary{cursor:pointer;font-weight:600;font-size:14px}
+#timeSample{padding:14px 0;text-align:center;font-size:30px;margin-top:12px;border-radius:12px;background:var(--bg);font-variant-numeric:tabular-nums}
+#timePrefs output{float:right;color:var(--text)}
+#timePrefs input[type=range]{height:24px;padding:0;cursor:pointer}
+#timePrefs .row{align-items:center}
+#timePrefs .row label{flex:1;margin:0}
+#timePrefs input[type=color]{width:68px}
+.clock{white-space:nowrap}
+@media(max-width:460px){.panel{right:14px}}
 </style>
 </head>
 <body>
@@ -94,6 +104,16 @@ main{width:min(920px,calc(100% - 36px));margin:0 auto;min-height:100vh;display:f
  <label for="theme">Tema</label><select id="theme"><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Automático (sistema)</option></select>
  <label for="bgColor">Cor de fundo</label><input type="color" id="bgColor" value="#f5f6f2">
  <div class="row"><button id="resetColor" type="button">Restaurar fundo</button><button id="closePanel" type="button">Fechar</button></div>
+ <details id="timePrefs">
+ <summary>Relógio</summary>
+ <div id="timeSample" aria-hidden="true"></div>
+ <label class="checkrow"><input type="checkbox" id="seconds">Mostrar segundos</label>
+ <label for="face">Fonte</label><select id="face"><option value="0">Padrão da página</option><option value="1">Monoespaçada</option><option value="2">Serifada clássica</option><option value="3">Arial / Liberation Sans</option><option value="4">Courier New / Liberation Mono</option></select>
+ <label for="weight">Espessura</label><select id="weight"><option value="300">Leve</option><option value="400">Normal</option><option value="550">Padrão</option><option value="700">Negrito</option></select>
+ <label for="scaleTime">Tamanho <output id="px" for="scaleTime"></output></label><input type="range" id="scaleTime" min="32" max="160" step="2">
+ <div class="row"><label class="checkrow"><input type="checkbox" id="autoInk">Usar cor do tema</label><input type="color" aria-label="Cor do relógio" id="ink"></div>
+ <div class="row"><button type="button" id="resetTime">Restaurar relógio</button></div>
+ </details>
  <h4>Pesquisa</h4>
  <label for="engineSetting">Mecanismo padrão</label><select id="engineSetting"><option value="https://www.google.com/search?q=">Google</option><option value="https://duckduckgo.com/?q=">DuckDuckGo</option><option value="https://search.brave.com/search?q=">Brave</option><option value="https://www.bing.com/search?q=">Bing</option></select>
  <label for="buttonStyle">Formato do botão</label><select id="buttonStyle"><option value="circle">Redondo</option><option value="square">Quadrado arredondado</option><option value="pill">Alongado</option><option value="text">Botão com texto</option></select>
@@ -128,89 +148,42 @@ main{width:min(920px,calc(100% - 36px));margin:0 auto;min-height:100vh;display:f
  let shortcuts=safeRead(KEYS.shortcuts,null)||defaults.map(x=>({...x}));
  let editingIndex=-1;
  const clock=$('clock'),date=$('date');
- function tick(){const n=new Date();clock.textContent=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hour12:false});date.textContent=n.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
- tick();setInterval(tick,1000);
-
- function faviconFor(item){return item.favicon||('https://www.google.com/s2/favicons?domain='+encodeURIComponent(new URL(item.url).hostname)+'&sz=64')}
- function renderShortcuts(){
-  const grid=$('shortcutGrid');grid.innerHTML='';
-  if(!shortcuts.length){grid.innerHTML='<div class="empty-state" style="grid-column:1/-1">Nenhum atalho cadastrado. Use “Adicionar” para criar o primeiro.</div>';return}
-  shortcuts.forEach((item,index)=>{
-   let host='';try{host=new URL(item.url).hostname}catch(e){}
-   const hue=(host.split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0)%360;
-   const fallback=palettes[hue%palettes.length];
-   const color=item.color||fallback;
-   const card=document.createElement('a');card.className='shortcut';card.href=item.url;card.target='_self';card.title=item.name;
-   card.style.setProperty('--shortcut-color',color);card.style.setProperty('--shortcut-card',color);card.style.setProperty('--shortcut-bubble',color);
-   const bubble=document.createElement('div');bubble.className='bubble';
-   const img=document.createElement('img');img.src=faviconFor(item);img.alt='';img.loading='lazy';img.onerror=()=>{img.onerror=null;img.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"%3E%3Crect width="40" height="40" rx="10" fill="%23ffffff" fill-opacity=".65"/%3E%3Ctext x="20" y="27" text-anchor="middle" font-size="22" fill="%235c6b60"%3E'+encodeURIComponent((item.name||'?').trim().charAt(0).toUpperCase())+'%3C/text%3E%3C/svg%3E'};
-   bubble.append(img);
-   const name=document.createElement('span');name.className='shortcut-name';name.textContent=item.name;
-   const edit=document.createElement('button');edit.type='button';edit.className='shortcut-edit';edit.textContent='✎';edit.title='Editar atalho';edit.setAttribute('aria-label','Editar '+item.name);
-   edit.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openShortcutForm(index)});
-   card.append(bubble,name,edit);grid.append(card);
-  });
+ const fonts=['inherit','ui-monospace, Consolas, monospace','Georgia, "Liberation Serif", serif','Arial, "Liberation Sans", sans-serif','"Courier New", "Liberation Mono", monospace'];
+ const baseTime={seconds:false,face:'0',weight:'550',scaleTime:'80',autoInk:true,ink:'#718b78'};
+ const clockKey='novaAba.clock.v1', sample=$('timeSample');
+ function tick(){
+  const n=new Date(), pad=v=>String(v).padStart(2,'0');
+  const value=[n.getHours(),n.getMinutes(),...($('seconds').checked?[n.getSeconds()]:[])].map(pad).join(':');
+  if(clock.textContent!==value)clock.textContent=value;
+  if(sample.textContent!==value)sample.textContent=value;
+  const today=n.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  if(date.textContent!==today)date.textContent=today;
  }
- function renderEditorList(){
-  const host=$('shortcutEditorList');host.innerHTML='';
-  shortcuts.forEach((item,index)=>{
-   const row=document.createElement('div');row.className='editor-item';
-   const img=document.createElement('img');img.src=faviconFor(item);img.alt='';
-   const name=document.createElement('span');name.textContent=item.name;
-   const edit=document.createElement('button');edit.type='button';edit.textContent='Editar';edit.addEventListener('click',()=>openShortcutForm(index));
-   const del=document.createElement('button');del.type='button';del.textContent='Excluir';del.addEventListener('click',()=>{if(confirm('Excluir o atalho “'+item.name+'”?')){shortcuts.splice(index,1);safeSave(KEYS.shortcuts,shortcuts);renderAll()}});
-   row.append(img,name,edit,del);host.append(row);
-  });
+ function paintTime(){
+  const opts={};
+  for(const id in baseTime)opts[id]=$(id)[typeof baseTime[id]==='boolean'?'checked':'value'];
+  for(const el of [clock,sample]){
+   el.style.fontFamily=fonts[opts.face]||'inherit';
+   el.style.fontWeight=opts.weight;
+   el.style.color=opts.autoInk?'inherit':opts.ink;
+   el.style.letterSpacing=opts.face==='0'?'-.05em':'-.015em';
+  }
+  clock.style.fontSize=opts.scaleTime==='80'?'clamp(52px,9vw,80px)':'min('+opts.scaleTime+'px,'+(opts.seconds?16:25)+'vw)';
+  $('px').textContent=opts.scaleTime+' px';
+  tick();return opts;
  }
- function renderAll(){renderShortcuts();renderEditorList()}
- function openShortcutForm(index=-1){
-  editingIndex=index;$('shortcutForm').hidden=false;$('addShortcut').hidden=true;
-  const item=index>=0?shortcuts[index]:{name:'',url:'https://',favicon:'',color:palettes[shortcuts.length%palettes.length]};
-  $('shortcutName').value=item.name;$('shortcutUrl').value=item.url;$('shortcutFavicon').value=item.favicon||'';$('shortcutColor').value=item.color||'#e8f1e8';
-  $('shortcutName').focus();
+ function loadTime(data){
+  for(const id in baseTime)$(id)[typeof baseTime[id]==='boolean'?'checked':'value']=data?.[id]??baseTime[id];
+  paintTime();
  }
- function closeShortcutForm(){$('shortcutForm').hidden=true;$('addShortcut').hidden=false;editingIndex=-1;$('shortcutForm').reset()}
- $('shortcutForm').addEventListener('submit',e=>{
-  e.preventDefault();let url=$('shortcutUrl').value.trim();
-  try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error();url=parsed.href}catch(e){alert('Informe um endereço válido começando com https://');return}
-  const item={name:$('shortcutName').value.trim(),url,favicon:$('shortcutFavicon').value.trim(),color:$('shortcutColor').value};
-  if(!item.name){alert('Informe um nome para o atalho.');return}
-  if(editingIndex>=0)shortcuts[editingIndex]=item;else shortcuts.push(item);
-  safeSave(KEYS.shortcuts,shortcuts);closeShortcutForm();renderAll();
+ loadTime(safeRead(clockKey,baseTime));
+ $('timePrefs').addEventListener('input',e=>{
+   if(e.target.id==='ink')$('autoInk').checked=false;
+   safeSave(clockKey,paintTime());
  });
- $('addShortcut').addEventListener('click',()=>openShortcutForm(-1));
- $('addShortcutTop').addEventListener('click',()=>{$('panel').classList.add('open');openShortcutForm(-1)});
- $('cancelShortcut').addEventListener('click',closeShortcutForm);
-
- const panel=$('panel'),theme=$('theme'),bg=$('bgColor'),engine=$('engine'),engineSetting=$('engineSetting');
- const media=window.matchMedia('(prefers-color-scheme: dark)');
- function applyTheme(){const choice=theme.value;document.body.classList.toggle('dark',choice==='dark'||(choice==='system'&&media.matches));if(localStorage.getItem(KEYS.bg))document.documentElement.style.setProperty('--bg',localStorage.getItem(KEYS.bg));else document.documentElement.style.removeProperty('--bg')}
- function applySearchButton(){
-  const form=$('searchForm'),btn=$('searchButton'),style=$('buttonStyle').value,content=$('buttonContent').value,color=$('buttonColor').value;
-  form.classList.remove('button-square','button-pill','button-text');if(style==='square')form.classList.add('button-square');if(style==='pill')form.classList.add('button-pill');if(style==='text')form.classList.add('button-text');
-  document.documentElement.style.setProperty('--search-btn-bg',color);
-  const icon=$('searchIcon'),word=$('buttonWord');
-  icon.innerHTML=content==='search'?'<circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path>':'<path d="M5 12h14M13 6l6 6-6 6"></path>';
-  icon.style.display=content==='text'?'none':'block';word.style.display=content==='text'?'inline':'none';
-  if(style==='pill'||style==='text')word.style.display='inline';
-  if(style==='pill'||style==='text')icon.style.display=content==='text'?'none':'block';
- }
- try{
-  theme.value=localStorage.getItem(KEYS.theme)||'light';
-  const savedBg=localStorage.getItem(KEYS.bg);if(savedBg)bg.value=savedBg;
-  engine.value=localStorage.getItem(KEYS.engine)||'https://www.google.com/search?q=';
-  $('engineSetting').value=engine.value;
-  $('buttonStyle').value=localStorage.getItem(KEYS.style)||'circle';
-  $('buttonContent').value=localStorage.getItem(KEYS.content)||'arrow';
-  $('buttonColor').value=localStorage.getItem(KEYS.color)||'#718b78';
- }catch(e){}
- applyTheme();applySearchButton();
- theme.addEventListener('change',()=>{try{localStorage.setItem(KEYS.theme,theme.value)}catch(e){}applyTheme()});
- bg.addEventListener('input',()=>{document.documentElement.style.setProperty('--bg',bg.value);try{localStorage.setItem(KEYS.bg,bg.value)}catch(e){}});
- $('resetColor').addEventListener('click',()=>{bg.value='#f5f6f2';document.documentElement.style.removeProperty('--bg');try{localStorage.removeItem(KEYS.bg)}catch(e){}});
- engineSetting.addEventListener('change',()=>{engine.value=engineSetting.value;try{localStorage.setItem(KEYS.engine,engine.value)}catch(e){}});
- engine.addEventListener('change',()=>{engineSetting.value=engine.value;try{localStorage.setItem(KEYS.engine,engine.value)}catch(e){}});
- ['buttonStyle','buttonContent','buttonColor'].forEach(id=>$(id).addEventListener('input',()=>{applySearchButton();try{localStorage.setItem(KEYS.style,$('buttonStyle').value);localStorage.setItem(KEYS.content,$('buttonContent').value);localStorage.setItem(KEYS.color,$('buttonColor').value)}catch(e){}}));
+ $('resetTime').onclick=()=>{loadTime(baseTime);safeSave(clockKey,baseTime)};
+ setInterval(tick,1000);
+ document.addEventListener('visibilitychange',tick);
  $('searchForm').addEventListener('submit',e=>{e.preventDefault();const q=$('query').value.trim();if(q)location.href=engine.value+encodeURIComponent(q)});
  $('appearanceBtn').addEventListener('click',()=>panel.classList.toggle('open'));
  $('closePanel').addEventListener('click',()=>panel.classList.remove('open'));
